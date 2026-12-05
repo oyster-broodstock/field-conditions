@@ -1,6 +1,6 @@
 """Water temperature, salinity, dissolved oxygen and pH from public stations.
 
-Three providers:
+Four providers:
 - NOAA CO-OPS data API (water_temperature, salinity), 6-minute data thinned to 30 minutes.
 - IOOS Sensors ERDDAP (regional association, CBIBS, CORMP, TAMU-CC CBI and other platforms).
   Column names differ between datasets, so the whole recent table is requested and the
@@ -10,6 +10,9 @@ Three providers:
   pages themselves load, one request per variable; it is not a documented API (checked
   Dec 2026), so a change there shows up here as a station with no data. NVS serves about
   two months and reports temperature in °F, which is converted.
+- Satellite sea surface temperature (NASA JPL MUR, 1 km, one value a day, about a day
+  behind) from NOAA CoastWatch ERDDAP, for a site with no working sensor nearby. The point
+  is an ocean pixel outside the bay, so it is surface ocean water, not the site's water.
 
 Every station is reported with its distance from the site. A station with no recent data
 is kept in the output with status "stale" or "no data", so gaps are visible on the page.
@@ -36,6 +39,7 @@ ERDDAP_VARS = {
 KEYS = list(ERDDAP_VARS)
 # Values outside these ranges are dropped and counted in the station's notes. Checked Nov 2026:
 # some upstream feeds are mis-scaled (CBIBS 44058 salinity arrives 1000x too large).
+MUR = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41"
 NVS = "https://nvs.nanoos.org/ssa/get_platform_data.php"
 NVS_VARS = {"water_temp_c": "H1_WaterTemp", "salinity_psu": "H1_Salinity",
             "do_mgl": "H1_Oxygen", "ph": "H1_pH"}
@@ -187,10 +191,28 @@ def _nvs(site: dict, s: dict) -> dict:
     return st
 
 
+def _sst(site: dict, s: dict) -> dict:
+    start = (utcnow() - timedelta(hours=WATER_HOURS)).strftime("%Y-%m-%dT00:00:00Z")
+    url = f"{MUR}.json?analysed_sst%5B({start}):1:(last)%5D%5B({s['lat']})%5D%5B({s['lon']})%5D"
+    table = get_json(url, timeout=90)["table"]
+    cols = {name: i for i, name in enumerate(table["columnNames"])}
+    rows: dict[str, dict] = {}
+    dropped: dict[str, int] = {}
+    for row in table["rows"]:
+        v = _clean("water_temp_c", num(row[cols["analysed_sst"]]), dropped)  # land and ice are null
+        if v is not None:
+            ts = iso(parse_iso(row[cols["time"]]))
+            rows[ts] = {"t": ts, "water_temp_c": v}
+    st = _finish(site, s, "NASA JPL MUR satellite SST", f"{MUR}.html", rows)
+    st["notes"] = ["Satellite sea surface temperature analysis for an ocean pixel outside the bay: "
+                   "one value a day, surface only, about a day behind"] + _drop_notes(dropped)
+    return st
+
+
 def fetch(site: dict) -> dict:
     stations, notes = [], []
     for fn, group in ((_coops, site.get("coops", [])), (_erddap, site.get("erddap", [])),
-                      (_nvs, site.get("nvs", []))):
+                      (_nvs, site.get("nvs", [])), (_sst, site.get("sst", []))):
         for s in group:
             try:
                 stations.append(fn(site, s))
@@ -199,5 +221,5 @@ def fetch(site: dict) -> dict:
     if not stations and notes:
         raise RuntimeError("; ".join(notes))
     stations.sort(key=lambda s: s.get("distance_km", 1e9))
-    return {"source": "NOAA CO-OPS, IOOS Sensors ERDDAP, NANOOS NVS", "stations": stations, "notes": notes,
+    return {"source": "NOAA CO-OPS, IOOS Sensors ERDDAP, NANOOS NVS, NASA JPL MUR", "stations": stations, "notes": notes,
             "units": {"water_temp_c": "°C", "salinity_psu": "PSU", "do_mgl": "mg/L", "ph": ""}}

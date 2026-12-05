@@ -18,6 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "baseline"))
 
+ROOT = Path(__file__).resolve().parent.parent.parent
+
 import fake_api  # noqa: E402
 
 fake_api.install()
@@ -27,6 +29,7 @@ import fetch  # noqa: E402
 import health  # noqa: E402
 import history  # noqa: E402
 import loggers  # noqa: E402
+import whiskey_creek  # noqa: E402
 from config import load_sites  # noqa: E402
 from sources import common, nws, rain, water  # noqa: E402
 
@@ -46,12 +49,18 @@ class Sites(unittest.TestCase):
                 ZoneInfo(s["tz"])
             self.assertTrue(s["tide"].get("id") and s["tide"].get("name"), s["id"])
             self.assertTrue(s.get("coops") or s.get("erddap") or s.get("nvs"), f"{s['id']} has no water station")
-            for st in s.get("coops", []) + s.get("erddap", []) + s.get("nvs", []):
+            for st in s.get("sst", []):  # a grid point has no coordinates of its own to fall back on
+                self.assertTrue(st.get("lat") is not None and st.get("lon") is not None, st["id"])
+            for st in s.get("coops", []) + s.get("erddap", []) + s.get("nvs", []) + s.get("sst", []):
                 if st.get("lat") is not None or st.get("lon") is not None:
                     self.assertTrue(-90 <= st["lat"] <= 90 and -180 <= st["lon"] <= 180, st["id"])
             if "baseline" in s:
-                self.assertIn(s["baseline"].get("provider"), ("coops", "erddap"), s["id"])
-                self.assertTrue(s["baseline"].get("id"), s["id"])
+                b = s["baseline"]
+                self.assertIn(b.get("provider"), ("coops", "erddap", "file"), s["id"])
+                self.assertTrue(b.get("id"), s["id"])
+                if b["provider"] == "file":
+                    self.assertTrue((ROOT / b["path"]).is_file(), b["path"])
+                    self.assertTrue(b.get("name") and b["years"][0] <= b["years"][1], s["id"])
 
 
 class Ingest(unittest.TestCase):
@@ -87,9 +96,21 @@ class Ingest(unittest.TestCase):
         site = {"lat": 0, "lon": 0, "coops": [{"id": "0000000", "name": "Dead", "lat": 0, "lon": 0.1,
                                                "products": ["water_temperature"]}],
                 "erddap": [{"id": "nodata", "name": "Empty"}],
-                "nvs": [{"id": "nodata", "name": "Gone", "lat": 0, "lon": 0.2}]}
+                "nvs": [{"id": "nodata", "name": "Gone", "lat": 0, "lon": 0.2}],
+                "sst": [{"id": "jplMURSST41", "name": "Land pixel", "lat": 0, "lon": 0}]}
         out = water.fetch(site)
-        self.assertEqual([s["status"] for s in out["stations"]], ["no data"] * 3)
+        self.assertEqual([s["status"] for s in out["stations"]], ["no data"] * 4)
+
+    def test_satellite_sst(self):
+        doc, _ = self.docs["netarts"]
+        st = next(s for s in doc["water"]["stations"] if s["id"] == "jplMURSST41")
+        self.assertEqual(st["variables"], ["water_temp_c"])
+        self.assertAlmostEqual(st["distance_km"], 4.7, delta=0.3)
+        self.assertLessEqual(len(st["series"]), 8)  # one value a day
+        self.assertTrue(all(r["t"].endswith("T09:00:00Z") for r in st["series"]))
+        self.assertIn("outside the bay", st["notes"][0])
+        self.assertIn("mur_sst", {row[2] for row in archive.rows_for(doc)})
+        self.assertIn("Satellite", fetch.summarize(doc)["water_temp_c"]["station"])
 
     def test_nvs_station(self):
         doc, _ = self.docs["willapa"]
@@ -175,6 +196,30 @@ class Baseline(unittest.TestCase):
         self.assertIsNone(out["annual"][0]["max_7day_mean"])
         # 2024 is a leap year: 7 / 366 = 0.02
         self.assertEqual(out["annual"][0]["coverage"], round(7 / 366, 2))
+
+
+class ArchivedBaseline(unittest.TestCase):
+    def test_whiskey_creek_reduction(self):
+        # DOY is 1-based: 1.5 is 1 January 12:00 UTC. 30 readings fill 12:00, 5 fall in 13:00.
+        lines = ["DOY\tpCO2\tTSG_T\tTSG_S\tAtm_CO2\tAtm_P\tYear"]
+        lines += [f"{1.5 + i * 30 / 86400:.6f}\t400\t{10 + (i % 2)}\t30\t410\t101\t2015" for i in range(30)]
+        lines += [f"{1.5 + 1 / 24 + i * 30 / 86400:.6f}\t400\t12\t30\t410\t101\t2015" for i in range(5)]
+        lines += ["2.500000\tNaN\tNaN\tNaN\t410\t101\t2015", "2.500347\t400\t99\t30\t410\t101\t2015"]
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "WCSH_HiRes_2015"
+            f.write_text("\n".join(lines) + "\n")
+            rows = whiskey_creek.reduce([f])
+        self.assertEqual(rows, [("2015-01-01T12:00", 10.5, 30.0)])  # short hour, NaN and 99 °C dropped
+
+    def test_file_baseline(self):
+        netarts = next(s for s in load_sites() if s["id"] == "netarts")
+        hourly = history.file_hours(ROOT / netarts["baseline"]["path"])
+        self.assertGreater(len(hourly), 30000)
+        self.assertTrue(all(-2 <= v <= 40 for _, v in hourly))
+        self.assertEqual((hourly[0][0][:4], hourly[-1][0][:4]), ("2014", "2019"))
+        doc = json.loads((ROOT / "web" / "baseline" / "netarts.json").read_text())
+        self.assertEqual((doc["station"]["provider"], doc["years"]), ("file", netarts["baseline"]["years"]))
+        self.assertLess(doc["station"]["distance_km"], 3)
 
 
 class DataIntegrity(unittest.TestCase):

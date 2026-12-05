@@ -13,11 +13,17 @@ writes web/baseline/<site_id>.json with:
               days whose daily maximum reached each threshold, and data coverage
 
 The station is usually not in the site's own water body; its distance is in the output.
+
+A baseline can also come from an archived record kept in this repository ("provider": "file"):
+an hourly CSV with time_utc and water_temp_c columns. Such an entry carries its own name,
+coordinates and years, because the record covers a fixed period rather than --start to --end.
+Netarts Bay uses one, built by baseline/whiskey_creek.py.
 """
 from __future__ import annotations
 
 import argparse
 import calendar
+import csv
 import json
 import sys
 from collections import defaultdict
@@ -51,6 +57,12 @@ def erddap_year(dataset: str, year: int) -> list[tuple[str, float]]:
     except Exception:
         return []
     return [(t[:16], num(v)) for t, v in rows if num(v) is not None]
+
+
+def file_hours(path: Path) -> list[tuple[str, float]]:
+    with path.open(newline="") as f:
+        return [(row["time_utc"][:16], num(row["water_temp_c"])) for row in csv.DictReader(f)
+                if num(row["water_temp_c"]) is not None]
 
 
 def pct(sorted_vals: list[float], p: float) -> float | None:
@@ -119,18 +131,27 @@ def main() -> int:
         if not b or (args.only and site["id"] not in args.only):
             continue
         key = (b["provider"], b["id"])
+        site_years = years
+        if b["provider"] == "file":  # an archived record covers its own fixed period
+            site_years = list(range(b["years"][0], b["years"][1] + 1))
         if key not in cache:
-            fn = coops_year if b["provider"] == "coops" else erddap_year
-            hourly = [row for y in years for row in fn(b["id"], y)]
+            if b["provider"] == "file":
+                hourly = file_hours(ROOT / b["path"])
+            else:
+                fn = coops_year if b["provider"] == "coops" else erddap_year
+                hourly = [row for y in years for row in fn(b["id"], y)]
             print(f"{b['provider']}:{b['id']}  {len(hourly)} hourly values")
-            cache[key] = summarize(hourly, years)
-        st_meta = next((s for s in site.get("coops", []) + site.get("erddap", []) if s["id"] == b["id"]), None)
+            cache[key] = summarize(hourly, site_years)
+        st_meta = b if b["provider"] == "file" else next(
+            (s for s in site.get("coops", []) + site.get("erddap", []) if s["id"] == b["id"]), None)
         station = {"provider": b["provider"], "id": b["id"], "name": st_meta["name"] if st_meta else b["id"]}
+        if b.get("url"):
+            station["url"] = b["url"]
         if st_meta and st_meta.get("lat") is not None and st_meta.get("lon") is not None:
             station["distance_km"] = round(distance_km(site["lat"], site["lon"], st_meta["lat"], st_meta["lon"]), 1)
         doc = {"site_id": site["id"], "variable": "water_temp_c", "units": "°C",
                "station": station,
-               "years": [years[0], years[-1]], "thresholds_c": THRESHOLDS_C,
+               "years": [site_years[0], site_years[-1]], "thresholds_c": THRESHOLDS_C,
                "generated_at": iso(utcnow()), **cache[key]}
         (out / f"{site['id']}.json").write_text(json.dumps(doc, separators=(",", ":")))
     return 0

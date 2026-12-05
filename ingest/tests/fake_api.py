@@ -38,6 +38,12 @@ def fake_get_json(url: str, timeout: int = 40, accept: str = "application/json")
         return {"metadata": {"id": "x"},
                 "data": [{"t": (t0 + timedelta(minutes=6 * i)).strftime("%Y-%m-%d %H:%M"),
                           field: str(_wave(i, base, amp, 124))} for i in range(1680)]}
+    if "griddap/jplMURSST41" in url:
+        lat, lon = re.findall(r"%5B\((-?[\d.]+)\)%5D", url)
+        d0 = NOW.replace(hour=9, minute=0) - timedelta(days=8)
+        rows = [[(d0 + timedelta(days=i)).strftime("%Y-%m-%dT%H:%M:%SZ"), float(lat), float(lon),
+                 None if lat == "0" else _wave(i, 12, 0.5, 5)] for i in range(8)]  # land pixel is null
+        return {"table": {"columnNames": ["time", "latitude", "longitude", "analysed_sst"], "rows": rows}}
     if "erddap" in url:
         if "nodata" in url:
             raise HTTPError(url, 404, "no rows", None, None)

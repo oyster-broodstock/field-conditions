@@ -96,7 +96,8 @@ Prioritized against the actual site gaps in `docs/station-audit.md`:
 - Public real-time salinity is missing for several sites.
 - Baselines come from deeper, fixed stations. They describe the regional water mass, not the
   temperature oysters experience in intertidal or floating gear.
-- The Netarts and Manchester baselines rest on short or broken records.
+- The Manchester baseline rests on a short record. The Netarts baseline is an in-bay record
+  that ended in 2019 and has gaps every year.
 
 Details and station ids are in [`docs/station-audit.md`](docs/station-audit.md).
 
