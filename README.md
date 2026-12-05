@@ -39,6 +39,8 @@ gaps. **To add or change a site, edit that file.** Nothing else is site-specific
 | Tide predictions | NOAA CO-OPS | High/low predictions with a cosine curve between them; metres above MLLW |
 | Water temperature, salinity | NOAA CO-OPS | 6-minute data thinned to 30 minutes |
 | Water temperature, salinity, DO, pH | IOOS Sensors ERDDAP | CBIBS, CORMP, TAMU-CC CBI and other platforms |
+| Water temperature, salinity, DO, pH | NANOOS NVS | Pacific Shellfish Institute moorings in Willapa Bay; undocumented JSON, °F converted to °C |
+| Water temperature (satellite) | NASA JPL MUR via NOAA CoastWatch ERDDAP | Daily 1 km sea surface temperature for an ocean pixel off Netarts Bay; not in-bay water |
 | River discharge | USGS Water Services | Provisional; hourly |
 | Weather | NWS api.weather.gov | Nearest stations and the forecast grid cell are looked up from the coordinates |
 | Rain | NCEP Stage IV via Iowa Environmental Mesonet | Radar and gauge analysis at the site coordinates |
@@ -60,6 +62,11 @@ Forecasts and tide predictions are not archived.
 baseline station and writes `web/baseline/<site_id>.json`: a monthly climatology and, per
 year, the hourly maximum, 99th percentile, warmest 7-day mean and days above 20 to 34 °C.
 It is run by hand (Actions tab, "Rebuild temperature baselines"), not on the hourly schedule.
+
+Netarts Bay is the exception: no public station there has a usable record, so its baseline is
+an archived in-bay record (Whiskey Creek Shellfish Hatchery, 2014–2019, Oregon State
+University) kept in [`baseline/whiskey-creek/`](baseline/whiskey-creek/README.md) and reduced
+to hourly means by `baseline/whiskey_creek.py`.
 
 Values are screened only for plausibility (−2 to 40 °C). The 99th percentile and 7-day mean
 are robust to sensor spikes; the single hourly maximum is not.

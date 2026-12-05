@@ -15,7 +15,7 @@ if (!rows.length) {
   const mean = (yrs, t) => (yrs.length ? yrs.reduce((a, y) => a + y.days_ge[t], 0) / yrs.length : null);
   const charts = [];
   main.replaceChildren(
-    el("section", { class: "card" }, el("h2", {}, "Summer maxima by site", el("span", { class: "badge" }, `${rows[0].b.years[0]}–${rows[0].b.years[1]}`)),
+    el("section", { class: "card" }, el("h2", {}, "Summer maxima by site", el("span", { class: "badge" }, `${Math.min(...rows.map((r) => r.b.years[0]))}–${Math.max(...rows.map((r) => r.b.years[1]))}`)),
       el("div", { class: "scroll" }, el("table", {},
         el("thead", {}, el("tr", {}, el("th", {}, "Site"), el("th", {}, "Station"), el("th", { class: "n" }, "Years"),
           el("th", { class: "n" }, "Warmest month mean"), el("th", { class: "n" }, "Typical peak (median 99th pct.)"),

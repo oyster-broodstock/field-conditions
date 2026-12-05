@@ -36,7 +36,8 @@ def rows_for(doc: dict):
                     yield [rec["t"], sid, source, station, var, val, UNITS[var]]
 
     for st in (doc.get("water") or {}).get("stations", []):
-        src = "coops" if st["provider"] == "NOAA CO-OPS" else "ioos_erddap"
+        src = {"NOAA CO-OPS": "coops", "NANOOS NVS": "nanoos_nvs",
+               "NASA JPL MUR satellite SST": "mur_sst"}.get(st["provider"], "ioos_erddap")
         yield from emit(src, st["id"], st["series"])
     for g in (doc.get("rivers") or {}).get("gauges", []):
         yield from emit("usgs", g["id"], g["series"])

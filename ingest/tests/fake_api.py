@@ -38,6 +38,12 @@ def fake_get_json(url: str, timeout: int = 40, accept: str = "application/json")
         return {"metadata": {"id": "x"},
                 "data": [{"t": (t0 + timedelta(minutes=6 * i)).strftime("%Y-%m-%d %H:%M"),
                           field: str(_wave(i, base, amp, 124))} for i in range(1680)]}
+    if "griddap/jplMURSST41" in url:
+        lat, lon = re.findall(r"%5B\((-?[\d.]+)\)%5D", url)
+        d0 = NOW.replace(hour=9, minute=0) - timedelta(days=8)
+        rows = [[(d0 + timedelta(days=i)).strftime("%Y-%m-%dT%H:%M:%SZ"), float(lat), float(lon),
+                 None if lat == "0" else _wave(i, 12, 0.5, 5)] for i in range(8)]  # land pixel is null
+        return {"table": {"columnNames": ["time", "latitude", "longitude", "analysed_sst"], "rows": rows}}
     if "erddap" in url:
         if "nodata" in url:
             raise HTTPError(url, 404, "no rows", None, None)
@@ -50,6 +56,16 @@ def fake_get_json(url: str, timeout: int = 40, accept: str = "application/json")
         return {"table": {"columnNames": ["time", "latitude", "longitude", temp_col,
                                           "sea_water_practical_salinity",
                                           "mass_concentration_of_oxygen_in_sea_water"], "rows": rows}}
+    if "nvs.nanoos.org" in url:
+        var = re.search(r"var_id=(\w+)", url).group(1)
+        if "platform_id=nodata" in url:
+            return {"success": True, "asset_id": "nodata", "data": []}
+        base, amp, units = {"H1_WaterTemp": (50 + seed, 2, "°F"), "H1_Salinity": (25, 3, "PSU"),
+                            "H1_Oxygen": (9, 1, "mg/L"), "H1_pH": (7.8, 0.1, "")}[var]
+        t0 = NOW - timedelta(days=60)  # NVS serves about two months, at uneven intervals
+        data = {str(int((t0 + timedelta(minutes=30 * i)).timestamp() * 1000)): _wave(i, base, amp, 25)
+                for i in range(60 * 48 + 1)}
+        return {"success": True, "asset_id": "x", "data": {var: {"units": units, "data": data}}}
     if "waterservices.usgs.gov" in url:
         ids = re.search(r"sites=([\d,]+)", url).group(1).split(",")
         t0 = NOW.replace(minute=0) - timedelta(days=7)

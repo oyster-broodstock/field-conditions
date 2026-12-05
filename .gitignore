@@ -2,3 +2,4 @@ web/data/*.json
 __pycache__/
 *.pyc
 .DS_Store
+baseline/whiskey-creek/WCSH_Data/
