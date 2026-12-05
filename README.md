@@ -39,6 +39,7 @@ gaps. **To add or change a site, edit that file.** Nothing else is site-specific
 | Tide predictions | NOAA CO-OPS | High/low predictions with a cosine curve between them; metres above MLLW |
 | Water temperature, salinity | NOAA CO-OPS | 6-minute data thinned to 30 minutes |
 | Water temperature, salinity, DO, pH | IOOS Sensors ERDDAP | CBIBS, CORMP, TAMU-CC CBI and other platforms |
+| Water temperature, salinity, DO, pH | NANOOS NVS | Pacific Shellfish Institute moorings in Willapa Bay; undocumented JSON, °F converted to °C |
 | River discharge | USGS Water Services | Provisional; hourly |
 | Weather | NWS api.weather.gov | Nearest stations and the forecast grid cell are looked up from the coordinates |
 | Rain | NCEP Stage IV via Iowa Environmental Mesonet | Radar and gauge analysis at the site coordinates |

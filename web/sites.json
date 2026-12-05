@@ -63,7 +63,7 @@
      "erddap": [{"id": "noaa_nos_co_ops_9437540", "lat": 45.5545, "lon": -123.9189, "name": "Garibaldi, Tillamook Bay (CO-OPS 9437540)"}],
      "usgs": [{"id": "14301500", "name": "Wilson River near Tillamook (regional runoff proxy)"}],
      "baseline": {"provider": "erddap", "id": "noaa_nos_co_ops_9437540"},
-     "gaps": "No public T/S gauge in the bay; Garibaldi is 15 km north in a different estuary. Whiskey Creek Hatchery carbonate chemistry (NANOOS/IPACOA) is the key in-bay record and is not yet wired in."},
+     "gaps": "No live public water temperature or salinity in the bay. Garibaldi is 15 km north in a different estuary and last reported water temperature in June 2024. Whiskey Creek Hatchery (NANOOS NVS) was the key in-bay record but stopped reporting in September 2019."},
 
     {"id": "willapa", "name": "Willapa Bay, WA", "kind": "field", "coast": "Pacific", "node": "USDA ARS / OSU",
      "species": "Crassostrea gigas", "lat": 46.55, "lon": -123.95, "tz": "America/Los_Angeles",
@@ -71,9 +71,11 @@
      "tide": {"id": "9440747", "name": "Nahcotta"},
      "coops": [{"id": "9440910", "name": "Toke Point", "lat": 46.7075, "lon": -123.9669, "products": ["water_temperature"]}],
      "erddap": [],
+     "nvs": [{"id": "PSI_Nahcotta", "name": "Nahcotta Port hatchery mooring (Pacific Shellfish Institute)", "lat": 46.5007, "lon": -124.0304},
+             {"id": "PSI_Tokeland", "name": "Tokeland mooring (Pacific Shellfish Institute)", "lat": 46.715, "lon": -123.975}],
      "usgs": [{"id": "12013500", "name": "Willapa River near Willapa"}, {"id": "12010000", "name": "Naselle River near Naselle"}],
      "baseline": {"provider": "coops", "id": "9440910"},
-     "gaps": "No public salinity. NANOOS/IPACOA Bay Center and Nahcotta and WA Ecology stations are not yet wired in."},
+     "gaps": "In-bay temperature, salinity, dissolved oxygen and pH come from two Pacific Shellfish Institute moorings read from NANOOS NVS, which has no documented API and serves about two months. The baseline still uses Toke Point, whose water temperature stopped reporting on 2026-11-08. The Bay Center mooring has been offline since 2019."},
 
     {"id": "vims-abc", "name": "VIMS ABC hatchery, Gloucester Point, VA", "kind": "hatchery", "coast": "Atlantic", "node": "VIMS",
      "species": "Crassostrea virginica", "lat": 37.247, "lon": -76.503, "tz": "America/New_York",

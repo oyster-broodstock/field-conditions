@@ -45,8 +45,8 @@ class Sites(unittest.TestCase):
             if ZoneInfo is not None:
                 ZoneInfo(s["tz"])
             self.assertTrue(s["tide"].get("id") and s["tide"].get("name"), s["id"])
-            self.assertTrue(s.get("coops") or s.get("erddap"), f"{s['id']} has no water station")
-            for st in s.get("coops", []) + s.get("erddap", []):
+            self.assertTrue(s.get("coops") or s.get("erddap") or s.get("nvs"), f"{s['id']} has no water station")
+            for st in s.get("coops", []) + s.get("erddap", []) + s.get("nvs", []):
                 if st.get("lat") is not None or st.get("lon") is not None:
                     self.assertTrue(-90 <= st["lat"] <= 90 and -180 <= st["lon"] <= 180, st["id"])
             if "baseline" in s:
@@ -86,9 +86,23 @@ class Ingest(unittest.TestCase):
     def test_water_gaps_are_reported(self):
         site = {"lat": 0, "lon": 0, "coops": [{"id": "0000000", "name": "Dead", "lat": 0, "lon": 0.1,
                                                "products": ["water_temperature"]}],
-                "erddap": [{"id": "nodata", "name": "Empty"}]}
+                "erddap": [{"id": "nodata", "name": "Empty"}],
+                "nvs": [{"id": "nodata", "name": "Gone", "lat": 0, "lon": 0.2}]}
         out = water.fetch(site)
-        self.assertEqual([s["status"] for s in out["stations"]], ["no data", "no data"])
+        self.assertEqual([s["status"] for s in out["stations"]], ["no data"] * 3)
+
+    def test_nvs_station(self):
+        doc, _ = self.docs["willapa"]
+        st = next(s for s in doc["water"]["stations"] if s["id"] == "PSI_Nahcotta")
+        self.assertEqual(st["provider"], "NANOOS NVS")
+        self.assertEqual(st["status"], "ok")
+        self.assertEqual(st["variables"], ["water_temp_c", "salinity_psu", "do_mgl", "ph"])
+        self.assertAlmostEqual(st["distance_km"], 8.2, delta=0.5)
+        # two months upstream is cut to the 7-day window; 50-58 °F arrives as 8-15 °C
+        self.assertLessEqual(len(st["series"]), 337)
+        self.assertGreater(len(st["series"]), 330)
+        self.assertTrue(all(8 < r["water_temp_c"] < 15 for r in st["series"]))
+        self.assertIn("nanoos_nvs", {row[2] for row in archive.rows_for(doc)})
 
     def test_tides_rivers_weather_rain(self):
         doc, _ = self.docs["willapa"]
