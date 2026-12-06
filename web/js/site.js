@@ -62,6 +62,7 @@ if (!site) {
         stat(`${MONTHS[m.month - 1]} normal`, m.mean == null ? "–" : `${num(m.mean)} °C`)) : el("p", { class: "muted small" }, "Record too short for headline numbers."),
       c,
       el("p", { class: "small muted" }, `Hourly record at ${base.station.name}. Band: 5th to 95th percentile of daily means. Dots: highest single hourly value, screened only for plausibility. `,
+        base.station.url ? ["Data: ", el("a", { href: base.station.url, target: "_blank", rel: "noopener" }, base.station.credit || base.station.url), ". "] : "",
         el("a", { href: "baselines.html" }, "All sites and yearly table"))));
     charts.push(() => climatologyChart(c, base.monthly));
   }

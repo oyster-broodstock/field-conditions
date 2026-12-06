@@ -38,6 +38,7 @@ main.replaceChildren(
       el("li", {}, link("https://erddap.sensors.ioos.us/erddap/", "IOOS Sensors ERDDAP"), ": regional association platforms (CBIBS, CORMP, TAMU-CC Conrad Blucher Institute and others)."),
       el("li", {}, link("https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41.html", "NASA JPL MUR via NOAA CoastWatch"), ": daily satellite sea surface temperature off Netarts Bay, where no sensor is reporting."),
       el("li", {}, link("https://nvs.nanoos.org/ShellfishGrowers", "NANOOS NVS"), ": Pacific Shellfish Institute moorings in Willapa Bay."),
+      el("li", {}, link("https://doi.org/10.7267/9z903634r", "Fairchild, W. (2021), Carbonate measurements from Whiskey Creek Shellfish Hatchery in Netarts Bay, OR from 2014-2019"), ", Oregon State University: the Netarts Bay temperature baseline. See also ", link("https://doi.org/10.3389/fmars.2020.590236", "Fairchild and Hales (2021)"), "."),
       el("li", {}, link("https://waterservices.usgs.gov/", "USGS Water Services"), ": river discharge (provisional)."),
       el("li", {}, link("https://www.weather.gov/documentation/services-web-api", "National Weather Service API"), ": surface observations and gridded forecast."),
       el("li", {}, link("https://mesonet.agron.iastate.edu/", "Iowa Environmental Mesonet"), ": NCEP Stage IV hourly precipitation analysis.")),
