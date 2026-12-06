@@ -65,7 +65,8 @@
      "usgs": [{"id": "14301500", "name": "Wilson River near Tillamook (regional runoff proxy)"}],
      "baseline": {"provider": "file", "id": "whiskey-creek", "path": "baseline/whiskey-creek/whiskey_creek_hourly.csv",
                   "name": "Whiskey Creek Shellfish Hatchery intake, Netarts Bay (OSU, 2014–2019)",
-                  "lat": 45.403, "lon": -123.944, "years": [2014, 2019], "url": "https://doi.org/10.7267/9z903634r"},
+                  "lat": 45.403, "lon": -123.944, "years": [2014, 2019], "url": "https://doi.org/10.7267/9z903634r",
+                  "credit": "Fairchild, W. (2021), Carbonate measurements from Whiskey Creek Shellfish Hatchery in Netarts Bay, OR from 2014-2019, Oregon State University"},
      "gaps": "No live public water temperature or salinity in the bay. The temperature shown is a daily satellite analysis of the ocean surface about 5 km west of the site, outside the bay; it will not show warming over the tidal flats. There is no salinity. Garibaldi is 15 km north in a different estuary and last reported water temperature in June 2024. Whiskey Creek Hatchery (NANOOS NVS) was the key in-bay record but stopped reporting in September 2019; its archived 2014–2019 record is the temperature baseline, with gaps every year and thin coverage in October and November."},
 
     {"id": "willapa", "name": "Willapa Bay, WA", "kind": "field", "coast": "Pacific", "node": "USDA ARS / OSU",

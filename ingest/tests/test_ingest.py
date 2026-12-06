@@ -220,6 +220,8 @@ class ArchivedBaseline(unittest.TestCase):
         doc = json.loads((ROOT / "web" / "baseline" / "netarts.json").read_text())
         self.assertEqual((doc["station"]["provider"], doc["years"]), ("file", netarts["baseline"]["years"]))
         self.assertLess(doc["station"]["distance_km"], 3)
+        self.assertEqual((doc["station"]["url"], doc["station"]["credit"]),  # the pages print these
+                         (netarts["baseline"]["url"], netarts["baseline"]["credit"]))
 
 
 class DataIntegrity(unittest.TestCase):

@@ -145,8 +145,9 @@ def main() -> int:
         st_meta = b if b["provider"] == "file" else next(
             (s for s in site.get("coops", []) + site.get("erddap", []) if s["id"] == b["id"]), None)
         station = {"provider": b["provider"], "id": b["id"], "name": st_meta["name"] if st_meta else b["id"]}
-        if b.get("url"):
-            station["url"] = b["url"]
+        for k in ("url", "credit"):  # shown on the site and baselines pages
+            if b.get(k):
+                station[k] = b[k]
         if st_meta and st_meta.get("lat") is not None and st_meta.get("lon") is not None:
             station["distance_km"] = round(distance_km(site["lat"], site["lon"], st_meta["lat"], st_meta["lon"]), 1)
         doc = {"site_id": site["id"], "variable": "water_temp_c", "units": "°C",
